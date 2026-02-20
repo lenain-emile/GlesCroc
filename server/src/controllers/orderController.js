@@ -1,6 +1,7 @@
 import Order from '../models/Order.js';
 import { validatePlats, isValidStatut } from '../utils/validators.js';
 import { handleDatabaseError, logError } from '../utils/errorHandler.js';
+import { emitOrderCreated, emitOrderStatusUpdated, emitQueueUpdated } from '../services/socketService.js';
 
 /**
   CONTROLLER ORDER
@@ -10,7 +11,8 @@ import { handleDatabaseError, logError } from '../utils/errorHandler.js';
   - Créer des commandes
   - Gérer les statuts (en_attente → prete → recuperee)
   - Fournir la file d'attente en temps réel
- 
+  - Émettre les événements Socket.io pour les mises à jour temps réel
+ */
 
 /**
  * Créer une nouvelle commande
@@ -23,13 +25,13 @@ import { handleDatabaseError, logError } from '../utils/errorHandler.js';
  */
 export const createOrder = async (req, res) => {
   try {
-    const { id_client, plats } = req.body;
+    const { id_client, nom_client, plats } = req.body;
     const id_admin = req.user?.id || null; // Admin qui enregistre (si connecté via middleware optionnel)
 
-    // Validation
-    if (!id_client || !plats || plats.length === 0) {
+    // Validation - accepter soit id_client soit nom_client
+    if ((!id_client && !nom_client) || !plats || plats.length === 0) {
       return res.status(400).json({ 
-        error: 'Client et plats requis' 
+        error: 'Client (id ou nom) et plats requis' 
       });
     }
 
@@ -41,17 +43,35 @@ export const createOrder = async (req, res) => {
       });
     }
 
+    // Si nom_client fourni, créer un utilisateur temporaire
+    let clientId = id_client;
+    if (!clientId && nom_client) {
+      const User = (await import('../models/User.js')).default;
+      const tempUser = await User.createTempUser(nom_client);
+      clientId = tempUser.id_utilisateur;
+    }
+
     // Créer la commande
     const order = await Order.create({
-      id_client,
+      id_client: clientId,
       id_admin,
       plats
     });
 
+    // Récupérer les détails complets de la commande pour le Socket.io
+    const orderDetails = await Order.getById(order.id_commande);
+
+    // 🔌 Émettre l'événement Socket.io : nouvelle commande créée
+    emitOrderCreated(orderDetails);
+    
+    // 🔌 Émettre la mise à jour de la file d'attente
+    await emitQueueUpdated(Order);
+
     res.status(201).json({
       message: 'Commande créée avec succès',
       numero_commande: order.numero_commande,
-      id_commande: order.id_commande
+      id_commande: order.id_commande,
+      order: orderDetails
     });
 
   } catch (error) {
@@ -130,11 +150,11 @@ export const updateOrderStatus = async (req, res) => {
 
     await Order.updateStatut(id, statut);
 
-    // Émettre un événement Socket.io pour notifier les clients
-    const io = req.app.get('io');
-    if (io) {
-      io.emit('orderStatusUpdated', { id_commande: id, statut });
-    }
+    // 🔌 Émettre l'événement Socket.io : statut de commande mis à jour
+    emitOrderStatusUpdated(id, statut, order.numero_commande);
+    
+    // 🔌 Émettre la mise à jour de la file d'attente
+    await emitQueueUpdated(Order);
 
     res.json({ 
       message: 'Statut mis à jour avec succès',

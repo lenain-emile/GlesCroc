@@ -58,17 +58,35 @@ const Order = {
 
   /**
    * Obtenir toutes les commandes en attente (file d'attente)
-   * @returns {Array} Commandes triées par numéro
+   * @returns {Array} Commandes triées par numéro avec leurs plats
    */
   getQueue: async () => {
-    const [rows] = await pool.query(
-      `SELECT c.*, u.nom as client_nom, u.numero_file 
+    const [commandes] = await pool.query(
+      `SELECT c.id_commande, c.numero_commande, c.date_commande, c.statut, 
+              c.id_client, u.nom as nom_client, u.numero_file,
+              (SELECT SUM(p.prix * lc.quantite) 
+               FROM ligne_commande lc 
+               INNER JOIN plat p ON lc.id_plat = p.id_plat 
+               WHERE lc.id_commande = c.id_commande) as montant_total
        FROM commande c 
        LEFT JOIN utilisateur u ON c.id_client = u.id_utilisateur 
-       WHERE c.statut = 'en_attente' 
+       WHERE c.statut IN ('en_attente', 'prete')
        ORDER BY c.numero_commande ASC`
     );
-    return rows;
+
+    // Récupérer les plats pour chaque commande
+    for (let commande of commandes) {
+      const [plats] = await pool.query(
+        `SELECT lc.quantite, p.id_plat, p.nom, p.prix 
+         FROM ligne_commande lc 
+         INNER JOIN plat p ON lc.id_plat = p.id_plat 
+         WHERE lc.id_commande = ?`,
+        [commande.id_commande]
+      );
+      commande.plats = plats;
+    }
+
+    return commandes;
   },
 
   /**
@@ -78,7 +96,12 @@ const Order = {
    */
   getById: async (id) => {
     const [commande] = await pool.query(
-      `SELECT c.*, u.nom as client_nom 
+      `SELECT c.id_commande, c.numero_commande, c.date_commande, c.statut, 
+              c.id_client, u.nom as nom_client,
+              (SELECT SUM(p.prix * lc.quantite) 
+               FROM ligne_commande lc 
+               INNER JOIN plat p ON lc.id_plat = p.id_plat 
+               WHERE lc.id_commande = c.id_commande) as montant_total
        FROM commande c 
        LEFT JOIN utilisateur u ON c.id_client = u.id_utilisateur 
        WHERE c.id_commande = ?`,
@@ -89,7 +112,7 @@ const Order = {
 
     // Récupérer les plats de la commande
     const [plats] = await pool.query(
-      `SELECT lc.*, p.nom, p.prix 
+      `SELECT lc.quantite, p.id_plat, p.nom, p.prix 
        FROM ligne_commande lc 
        INNER JOIN plat p ON lc.id_plat = p.id_plat 
        WHERE lc.id_commande = ?`,

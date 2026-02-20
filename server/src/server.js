@@ -13,6 +13,9 @@ import orderRoutes from './routes/order.routes.js';
 // Import des middlewares d'erreur
 import { errorMiddleware, notFoundMiddleware } from './middlewares/error.middleware.js';
 
+// Import du service Socket.io
+import { initSocketService, SOCKET_EVENTS } from './services/socketService.js';
+
 dotenv.config();
 
 const app = express();
@@ -20,16 +23,19 @@ const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: {
     origin: process.env.CLIENT_URL || 'http://localhost:5173',
-    methods: ['GET', 'POST', 'PUT', 'DELETE']
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH']
   }
 });
+
+// Initialiser le service Socket.io
+initSocketService(io);
 
 // Middlewares
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Rendre io accessible dans les controllers
+// Rendre io accessible dans les controllers (compatibilité)
 app.set('io', io);
 
 // Routes API REST
@@ -37,12 +43,24 @@ app.use('/api/auth', authRoutes);
 app.use('/api/menu', menuRoutes);
 app.use('/api/orders', orderRoutes);
 
-// Socket.io
+// Socket.io - Gestion des connexions
 io.on('connection', (socket) => {
-  console.log('Client connecté:', socket.id);
+  console.log('🔌 Client connecté:', socket.id);
 
-  socket.on('disconnect', () => {
-    console.log('Client déconnecté:', socket.id);
+  // Envoyer un message de bienvenue au client
+  socket.emit('welcome', { 
+    message: 'Connecté au serveur GlesCroc',
+    socketId: socket.id,
+    timestamp: new Date().toISOString()
+  });
+
+  // Écouter les événements personnalisés du client
+  socket.on('ping', () => {
+    socket.emit('pong', { timestamp: new Date().toISOString() });
+  });
+
+  socket.on('disconnect', (reason) => {
+    console.log('🔌 Client déconnecté:', socket.id, '- Raison:', reason);
   });
 });
 

@@ -1,9 +1,7 @@
+import { OrderPage } from './pages/OrderPage'
+
 function App() {
-  return (
-    <div>
-      <h1>GlesCroc</h1>
-    </div>
-  )
+  return <OrderPage />
 }
 
 export default App

@@ -1,12 +1,14 @@
 import Menu from '../models/Menu.js';
 import { sanitizeString } from '../utils/validators.js';
 import { handleDatabaseError, logError } from '../utils/errorHandler.js';
+import { emitPlatCreated, emitPlatUpdated, emitPlatDeleted, emitPlatDisponibiliteChanged, emitMenuUpdated } from '../services/socketService.js';
 
 /**
  * CONTROLLER MENU
  * 
  * Rôle : Gérer les plats du menu
  * CRUD complet pour les administrateurs
+ * Émet les événements Socket.io pour les mises à jour temps réel
  */
 
 /**
@@ -75,6 +77,12 @@ export const createPlat = async (req, res) => {
       id_admin
     });
 
+    // 🔌 Émettre l'événement Socket.io : nouveau plat créé
+    emitPlatCreated({ id_plat: platId, nom: nomSanitized, description: descriptionSanitized, prix: prixNum });
+    
+    // 🔌 Émettre la mise à jour complète du menu
+    await emitMenuUpdated(Menu);
+
     res.status(201).json({ 
       message: 'Plat créé avec succès',
       platId 
@@ -127,6 +135,12 @@ export const updatePlat = async (req, res) => {
 
     await Menu.update(id, updateData);
 
+    // 🔌 Émettre l'événement Socket.io : plat mis à jour
+    emitPlatUpdated(parseInt(id), updateData);
+    
+    // 🔌 Émettre la mise à jour complète du menu
+    await emitMenuUpdated(Menu);
+
     res.json({ message: 'Plat mis à jour avec succès' });
 
   } catch (error) {
@@ -153,6 +167,12 @@ export const deletePlat = async (req, res) => {
 
     await Menu.delete(id);
 
+    // 🔌 Émettre l'événement Socket.io : plat supprimé
+    emitPlatDeleted(parseInt(id));
+    
+    // 🔌 Émettre la mise à jour complète du menu
+    await emitMenuUpdated(Menu);
+
     res.json({ message: 'Plat supprimé avec succès' });
 
   } catch (error) {
@@ -178,6 +198,12 @@ export const toggleDisponibilite = async (req, res) => {
     }
 
     await Menu.toggleDisponibilite(id);
+
+    // 🔌 Émettre l'événement Socket.io : disponibilité changée
+    emitPlatDisponibiliteChanged(parseInt(id), !plat.disponible);
+    
+    // 🔌 Émettre la mise à jour complète du menu
+    await emitMenuUpdated(Menu);
 
     res.json({ message: 'Disponibilité modifiée avec succès' });
 

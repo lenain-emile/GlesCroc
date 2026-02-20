@@ -60,6 +60,25 @@ const User = {
   },
 
   /**
+   * Créer un utilisateur temporaire (client sans compte)
+   * @param {string} nom - Nom du client
+   * @returns {Object} {id_utilisateur, nom}
+   */
+  createTempUser: async (nom) => {
+    // Créer un email temporaire unique basé sur le timestamp
+    const tempEmail = `temp_${Date.now()}_${Math.random().toString(36).substring(7)}@temp.local`;
+    const [result] = await pool.query(
+      `INSERT INTO utilisateur (nom, email, mot_de_passe, id_role) 
+       VALUES (?, ?, ?, ?)`,
+      [nom, tempEmail, 'temp', 1] // id_role = 1 pour client
+    );
+    return { 
+      id_utilisateur: result.insertId, 
+      nom 
+    };
+  },
+
+  /**
    * Obtenir tous les admins
    * @returns {Array} Liste des administrateurs
    */

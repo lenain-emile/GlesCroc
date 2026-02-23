@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import axios from 'axios'
+import { getQueue } from '../../services/orderService'
 import { QueueItem } from '../molecules'
 import { Card, CardContent, CardHeader, CardTitle, Spinner, Alert, AlertDescription, Badge } from '../atoms'
 import { ListOrdered } from 'lucide-react'
@@ -14,11 +14,11 @@ export const QueueList = ({ socket, currentOrderNumber }) => {
     const fetchQueue = async () => {
       try {
         setLoading(true)
-        const response = await axios.get('/api/orders/queue')
+        const response = await getQueue()
         // L'API retourne un objet {queue: [], currentNumber: X, totalInQueue: Y}
-        const queueData = Array.isArray(response.data) 
-          ? response.data 
-          : (response.data.queue || [])
+        const queueData = Array.isArray(response) 
+          ? response 
+          : (response.queue || [])
         setQueue(queueData)
         setError(null)
       } catch (err) {

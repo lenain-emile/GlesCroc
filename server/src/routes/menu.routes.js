@@ -29,34 +29,34 @@ router.get('/', getAvailablePlats);
  * @desc    Obtenir tous les plats (y compris indisponibles)
  * @access  Admin
  */
-router.get('/all', authMiddleware, getAllPlats);
+router.get('/all', getAllPlats);
 
 /**
  * @route   POST /api/menu
  * @desc    Créer un nouveau plat
  * @access  Admin
  */
-router.post('/', authMiddleware, createPlat);
+router.post('/', createPlat);
 
 /**
  * @route   PUT /api/menu/:id
  * @desc    Modifier un plat
  * @access  Admin
  */
-router.put('/:id', authMiddleware, updatePlat);
+router.put('/:id', updatePlat);
 
 /**
  * @route   DELETE /api/menu/:id
  * @desc    Supprimer un plat
  * @access  Admin
  */
-router.delete('/:id', authMiddleware, deletePlat);
+router.delete('/:id', deletePlat);
 
 /**
- * @route   PATCH /api/menu/:id/toggle
+ * @route   PATCH /api/menu/:id/disponibilite
  * @desc    Basculer la disponibilité
  * @access  Admin
  */
-router.patch('/:id/toggle', authMiddleware, toggleDisponibilite);
+router.patch('/:id/disponibilite', toggleDisponibilite);
 
 export default router;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import axios from 'axios'
+import { createOrder } from '../../services/orderService'
 import { CartItem } from '../molecules'
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, Input, Button, Alert, AlertDescription, Spinner } from '../atoms'
 import { ShoppingCart } from 'lucide-react'
@@ -58,7 +58,7 @@ export const OrderForm = ({ cart, onUpdateCart, onOrderSuccess }) => {
         }))
       }
 
-      const response = await axios.post('/api/orders', orderData)
+      const response = await createOrder(orderData)
       
       // Réinitialiser le formulaire
       setClientName('')
@@ -66,7 +66,7 @@ export const OrderForm = ({ cart, onUpdateCart, onOrderSuccess }) => {
       
       // Notifier le parent
       if (onOrderSuccess) {
-        onOrderSuccess(response.data.order)
+        onOrderSuccess(response.order)
       }
     } catch (err) {
       console.error('Erreur lors de la commande:', err)

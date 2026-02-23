@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSocket } from '../hooks/useSocket'
 import { MenuList, OrderForm, QueueList } from '../components/organisms'
 import { Alert, AlertDescription, Badge } from '../components/atoms'
-import { Wifi, WifiOff } from 'lucide-react'
+import { Wifi, WifiOff, Settings } from 'lucide-react'
 
 export const OrderPage = () => {
   const [cart, setCart] = useState([])
@@ -38,19 +39,38 @@ export const OrderPage = () => {
         <div className="container">
           <div className="flex items-center justify-between">
             <h1 style={{ fontSize: '2rem', fontWeight: 'bold', color: '#3b82f6' }}>GlesCroc</h1>
-            <span className={`badge ${isConnected ? 'badge-success' : 'badge-error'}`}>
-              {isConnected ? (
-                <>
-                  <Wifi style={{ width: '0.75rem', height: '0.75rem' }} />
-                  Connecté
-                </>
-              ) : (
-                <>
-                  <WifiOff style={{ width: '0.75rem', height: '0.75rem' }} />
-                  Déconnecté
-                </>
-              )}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <Link 
+                to="/admin" 
+                style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '0.5rem',
+                  padding: '0.5rem 1rem',
+                  backgroundColor: '#3b82f6',
+                  color: '#fff',
+                  borderRadius: '0.5rem',
+                  textDecoration: 'none',
+                  fontWeight: '500'
+                }}
+              >
+                <Settings size={18} />
+                Admin
+              </Link>
+              <span className={`badge ${isConnected ? 'badge-success' : 'badge-error'}`}>
+                {isConnected ? (
+                  <>
+                    <Wifi style={{ width: '0.75rem', height: '0.75rem' }} />
+                    Connecté
+                  </>
+                ) : (
+                  <>
+                    <WifiOff style={{ width: '0.75rem', height: '0.75rem' }} />
+                    Déconnecté
+                  </>
+                )}
+              </span>
+            </div>
           </div>
         </div>
       </header>

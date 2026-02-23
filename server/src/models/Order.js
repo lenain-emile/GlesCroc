@@ -159,6 +159,37 @@ const Order = {
        WHERE statut = 'en_attente'`
     );
     return rows[0]?.current_number || null;
+  },
+
+  /**
+   * Supprimer une commande
+   * @param {number} id
+   */
+  delete: async (id) => {
+    const connection = await pool.getConnection();
+    
+    try {
+      await connection.beginTransaction();
+
+      // Supprimer d'abord les lignes de commande (foreign key)
+      await connection.query(
+        'DELETE FROM ligne_commande WHERE id_commande = ?',
+        [id]
+      );
+
+      // Puis supprimer la commande
+      await connection.query(
+        'DELETE FROM commande WHERE id_commande = ?',
+        [id]
+      );
+
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
   }
 };
 

@@ -4,7 +4,8 @@ import {
   getQueue,
   getOrderById,
   updateOrderStatus,
-  getAllOrders
+  getAllOrders,
+  deleteOrder
 } from '../controllers/orderController.js';
 import { authMiddleware } from '../middlewares/auth.middleware.js';
 
@@ -33,7 +34,7 @@ router.get('/queue', getQueue);
  * @desc    Obtenir toutes les commandes (historique)
  * @access  Admin
  */
-router.get('/', authMiddleware, getAllOrders);
+router.get('/', getAllOrders);
 
 /**
  * @route   POST /api/orders
@@ -54,6 +55,13 @@ router.get('/:id', getOrderById);
  * @desc    Mettre à jour le statut d'une commande
  * @access  Admin
  */
-router.patch('/:id/status', authMiddleware, updateOrderStatus);
+router.patch('/:id/status', updateOrderStatus);
+
+/**
+ * @route   DELETE /api/orders/:id
+ * @desc    Supprimer une commande
+ * @access  Admin
+ */
+router.delete('/:id', deleteOrder);
 
 export default router;

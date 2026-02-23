@@ -1,7 +1,7 @@
 import Order from '../models/Order.js';
 import { validatePlats, isValidStatut } from '../utils/validators.js';
 import { handleDatabaseError, logError } from '../utils/errorHandler.js';
-import { emitOrderCreated, emitOrderStatusUpdated, emitQueueUpdated } from '../services/socketService.js';
+import { emitOrderCreated, emitOrderStatusUpdated, emitQueueUpdated, emitToAll } from '../services/socketService.js';
 
 /**
   CONTROLLER ORDER
@@ -179,6 +179,39 @@ export const getAllOrders = async (req, res) => {
 
   } catch (error) {
     logError('getAllOrders', error);
+    const { status, message } = handleDatabaseError(error);
+    res.status(status).json({ error: message });
+  }
+};
+
+/**
+ * Supprimer une commande (admin)
+ * DELETE /api/orders/:id
+ */
+export const deleteOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Vérifier que la commande existe
+    const order = await Order.getById(id);
+    if (!order) {
+      return res.status(404).json({ error: 'Commande introuvable' });
+    }
+
+    await Order.delete(id);
+
+    // 🔌 Émettre l'événement Socket.io : commande supprimée
+    emitToAll('order:deleted', id);
+    
+    // 🔌 Émettre la mise à jour de la file d'attente
+    await emitQueueUpdated(Order);
+
+    res.json({ 
+      message: 'Commande supprimée avec succès' 
+    });
+
+  } catch (error) {
+    logError('deleteOrder', error);
     const { status, message } = handleDatabaseError(error);
     res.status(status).json({ error: message });
   }
